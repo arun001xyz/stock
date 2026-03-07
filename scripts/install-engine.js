@@ -46,24 +46,49 @@ function processResponse(res) {
       // Extract tar
       execSync(`tar -xf ${tarFile} -C ${DEST_DIR}`);
       
-      // Find the extracted file (it usually has a long name)
-      const files = fs.readdirSync(DEST_DIR);
-      const binaryName = files.find(f => f.includes('stockfish-ubuntu') && !f.endsWith('.tar'));
+      // Helper to find binary recursively
+      const findStockfishBinary = (dir) => {
+        const entries = fs.readdirSync(dir, { withFileTypes: true });
+        for (const entry of entries) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            const found = findStockfishBinary(fullPath);
+            if (found) return found;
+          } else if (entry.isFile() && !entry.name.endsWith('.tar') && entry.name !== 'stockfish') {
+             if (entry.name.includes('stockfish')) {
+               return fullPath;
+             }
+          }
+        }
+        return null;
+      };
+
+      const binaryPath = findStockfishBinary(DEST_DIR);
       
-      if (binaryName) {
-        const oldPath = path.join(DEST_DIR, binaryName);
+      if (binaryPath) {
         // Rename to generic 'stockfish'
-        if (fs.existsSync(DEST_FILE)) fs.unlinkSync(DEST_FILE);
-        fs.renameSync(oldPath, DEST_FILE);
+        if (fs.existsSync(DEST_FILE)) try { fs.unlinkSync(DEST_FILE); } catch(e) {}
+        if (path.resolve(binaryPath) !== path.resolve(DEST_FILE)) {
+            fs.renameSync(binaryPath, DEST_FILE);
+        }
         
         // Make executable
         fs.chmodSync(DEST_FILE, '755');
         console.log('Stockfish installed successfully!');
         
         // Cleanup tar
-        fs.unlinkSync(tarFile);
+        try { fs.unlinkSync(tarFile); } catch(e) {}
       } else {
-        console.error('Could not find extracted binary.');
+        console.error('Could not find extracted binary. Directory contents:');
+        try {
+            const listDir = (d, i = '') => {
+                fs.readdirSync(d, {withFileTypes:true}).forEach(e => {
+                    console.log(i + e.name + (e.isDirectory()?'/':''));
+                    if(e.isDirectory()) listDir(path.join(d, e.name), i+'  ');
+                });
+            };
+            listDir(DEST_DIR);
+        } catch(e) { console.error(e); }
         process.exit(1);
       }
     } catch (e) {
