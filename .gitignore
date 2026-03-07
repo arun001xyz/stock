@@ -1,0 +1,4 @@
+node_modules
+stockfish/stockfish
+stockfish/*.tar
+stockfish/stockfish-ubuntu*
