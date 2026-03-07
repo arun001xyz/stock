@@ -6,7 +6,9 @@ const path = require('path');
 
 // --- CONFIGURATION ---
 // UPDATED: Points to your specific directory and executable
-const STOCKFISH_PATH = path.join(__dirname, 'stockfish', 'stockfish-ubuntu-x86-64-avx2');
+const STOCKFISH_PATH = path.join(__dirname, 'stockfish', process.platform === 'win32' 
+  ? 'stockfish-windows-x86-64-avx2.exe' 
+  : 'stockfish-ubuntu-x86-64-avx2');
 // ---------------------
 
 const app = express();
